@@ -12,7 +12,7 @@ with zipfile.ZipFile(path) as apk:
     assert 'assets/xposed_init' not in apk.namelist(), 'Legacy entry present'
     assert apk.read('META-INF/xposed/java_init.list').decode().strip() == 'nfc.wallet.compat.WalletModule'
     assert set(apk.read('META-INF/xposed/scope.list').decode().splitlines()) == {
-        'com.finshell.wallet', 'com.android.nfc', 'com.android.se'}
+        'com.finshell.wallet', 'com.android.nfc', 'com.android.se', 'com.oplus.account'}
     props = dict(line.split('=', 1) for line in apk.read('META-INF/xposed/module.prop').decode().splitlines())
     assert props == dict(minApiVersion='102', targetApiVersion='102', staticScope='true',
                          exceptionMode='protective', autoHotReload='false')
