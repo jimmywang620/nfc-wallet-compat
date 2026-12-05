@@ -1,201 +1,256 @@
-# NFC Wallet Compat
+# OnePlus OPPO Wallet AOSP Compatibility
 
-**类原生 Android 安装国内钱包应用并实现 NFC 刷卡。**
+**在 AOSP 类原生 Android ROM 上运行 OPPO 钱包，并为 NFC 交通卡提供兼容支持。**
 
-本项目通过钱包兼容模块，帮助在类原生 Android 上安装的原版国内钱包使用手机内置 eSE 交通卡。当前已适配 **一加 Ace 3（PJE110）/ AlphaDroid 4.7 / Android 16**，使用原版一加／OPPO 钱包完成深圳地铁交通卡刷卡。
+本项目以 [ceigt/nfc-wallet-compat](https://github.com/ceigt/nfc-wallet-compat) 为基础，参考并整合 [ElementMo/nfc-wallet-compat](https://github.com/ElementMo/nfc-wallet-compat) 的相关代码与技术实现，并由 **Jimmy Wang (`jimmywang620`)** 持续进行适配、修复和维护。
 
-当前版本 **0.6.2**，包名 **`nfc.wallet.compat`**，使用 **libxposed API 102**。这是针对特定手机与系统组合的兼容项目，不是通用 NFC 修复包，也不是一加、OPPO、支付宝或交通卡发行方的官方项目。
+项目目标是在缺少 ColorOS 私有框架组件的 AOSP 类原生系统上，尽可能补齐 OPPO 钱包及账号中心运行所需的兼容行为。当前已在 **一加 Ace 3（PJE110）/ PixelOS** 环境完成 OPPO 账号中心启动、OPPO 钱包启动、交通卡开卡及 NFC 刷卡验证。
 
-**刷交通卡请将默认 NFC 付款应用设为“钱包”，并且只启用一个钱包兼容模块。**
+> 本项目是社区兼容性实现，不是 OPPO、一加、Google、LSPosed 或交通卡发行方的官方项目。不同机型、ROM、系统版本和应用版本的兼容性不能据此保证。
 
-## 下载
+## 当前状态
 
-在 [Releases](https://github.com/ceigt/nfc-wallet-compat/releases) 下载 APK。源码编译方式见下文。
+<details>
+<summary><strong>已验证功能</strong></summary>
 
-适配时使用的原版安装包另存于 [钱包与账号中心安装包](https://github.com/ceigt/nfc-wallet-compat/releases/tag/vendor-apks-20261030)：
-
-| 应用 | 版本 | 下载 |
+| 功能 | 状态 | 说明 |
 | --- | --- | --- |
-| 钱包 `com.finshell.wallet` | 5.51.5（551053） | [APK](https://github.com/ceigt/nfc-wallet-compat/releases/download/vendor-apks-20261030/com.finshell.wallet-5.51.5.apk) |
-| 账号中心 `com.oplus.account` | CN_8.44.10（84410） | [APK](https://github.com/ceigt/nfc-wallet-compat/releases/download/vendor-apks-20261030/com.oplus.account-CN_8.44.10.apk) |
+| OPPO Account Center | <strong>已验证</strong> | 可正常启动 |
+| OPPO Wallet 5.51.5 | <strong>已验证</strong> | 可正常启动 |
+| 交通卡开卡 | <strong>已验证</strong> | 已完成实际开卡（上海公共交通卡） |
+| 交通卡信息读取 | <strong>已验证</strong> | 可读取已开通交通卡信息 |
+| 交通卡 NFC 刷卡 | <strong>已验证</strong> | 已完成武汉公交实体读卡器测试 |
+| 银行卡开卡 | <strong>已验证</strong> | 钱包内开卡流程正常；银行卡相关功能需要安装银联可信服务安全组件（UnionPay Trusted Service Manager，TSM assembly） |
+| 银行卡线上支付 | <strong>已验证</strong> | 已完成线上支付测试；请通过release或可信渠道安装银联 TSM 组件 |
+| 银行卡 NFC / eSE 支付 | <strong>未验证</strong> | 需要银联 TSM 组件及受支持的银行卡、设备和 eSE 支付环境；当前测试银行卡不支持 OnePlus Pay NFC，不能据此判断其他银行卡或完整 NFC 支付链路 |
+| 其他机型及 ROM | <strong>未验证</strong> | 尚无足够实机测试记录 |
 
-两份均为从已适配设备提取的完整单 APK，保留原厂签名，SHA-256 与此前保存的原始安装包一致；不含登录状态、账号令牌、交通卡或应用数据。首次安装需要自行登录，开卡与迁移仍按官方流程操作。Release 附带校验清单及 APK 版本、签名记录。安装包含 arm64-v8a 原生库，仅在上述适配环境验证，不代表其他系统均可运行。
+</details>
 
-## 适用条件
+**测试环境**
 
-| 项目 | 当前适配范围 |
+| 项目 | 测试配置 |
 | --- | --- |
-| 手机 | 一加 Ace 3，型号 `PJE110` |
-| 系统 | 已检查的 AlphaDroid 4.7 / Android 16 环境 |
-| 框架 | 支持 **现代 libxposed API 102** 的 LSPosed；验证环境为 2.2.1（7912） |
-| 钱包 | 原版 `com.finshell.wallet` 5.51.5（versionCode `551053`）；UI 兼容限定此版本 |
-| 硬件 | NFC 和内置 eSE；模块限定终端 `eSE1` |
+| 设备 | OnePlus Ace 3，型号 `PJE110` |
+| ROM | PixelOS |
+| Android | Android 17（以对应测试构建为准） |
+| 基础固件 | `PJE110 CN01` |
+| OPPO Wallet | `com.finshell.wallet` 5.51.5 |
+| OPPO Account Center | `com.oplus.account` CN_8.44.10 |
+| NFC 兼容模块 | NFC Wallet Compat 0.6.2（本项目的上游基础版本） |
+| Hook API | libxposed API 102 |
+| 安全芯片 | 已确认设备存在 eSE1 |
 
-手机需要已具备正常工作的 Root、注入环境和兼容的 LSPosed。本项目不包含刷机或安装 Root 框架教程。
+以上是目前已完成测试的组合，不代表其他系统版本或更新后的应用版本同样兼容。
 
-APK 的最低 Android 版本为 9，但 NFC 路由适配代码只在 `PJE110`、Android API 36 及以上尝试安装，且仍会校验系统接口。**这不代表其他机型、Android 版本或未来系统更新已经适配。**
+## 维护状态说明
+
+本项目由个人维护者独立维护。维护者目前仍是一名学生，受学业安排及可投入时间限制，未来可能无法持续维护项目，也无法保证及时处理问题反馈、兼容性更新或 Pull Request。
+
+欢迎社区成员提交 Issue、提供测试反馈或贡献代码。若项目长期没有更新，请理解这可能是维护者时间有限所致；使用者也应根据自身需求评估当前版本是否适合继续使用。
+
+## 项目来源与改动
+
+本仓库不是从零编写的独立 NFC 实现，而是在现有兼容项目基础上继续开发：
+
+- **主要上游：** [ceigt/nfc-wallet-compat](https://github.com/ceigt/nfc-wallet-compat)，提供 NFC 路由兼容模块的基础结构和主要实现。
+- **其他代码与技术参考：** [ElementMo/nfc-wallet-compat](https://github.com/ElementMo/nfc-wallet-compat)。
+- **本项目新增适配：** 针对 OPPO Account Center 与 OPPO Wallet 在 AOSP 类原生系统上的运行问题，增加兼容处理和调试修复。
+
+具体文件的来源、许可证及版权归属以对应源文件头、上游许可证为准。不要将上游作者的代码误认为本项目原创代码。
+
+## 使用未修改上游项目时遇到的问题
+
+以下记录的是维护者在 **OnePlus Ace 3（PJE110）/ PixelOS / Android 17** 测试环境中，直接使用未经本项目修改的上游 `ceigt/nfc-wallet-compat` 时遇到的实际问题。它们是特定设备、ROM 和应用版本组合下的测试记录，不代表所有用户都会遇到相同故障，也不应理解为上游项目在所有环境中都存在缺陷。
+
+1. **OPPO Account Center 启动即崩溃。** 排查日志和反编译结果后，发现账号中心调用了 AOSP 不提供的 ColorOS 私有类 `com.oplus.os.OplusBuild`，相关调用触发 `NoClassDefFoundError`，导致账号中心无法正常启动。
+2. **OPPO Wallet 启动阶段卡住并出现 ANR。** 对钱包启动日志及 ANR trace 进行分析后，定位到隐藏 API 异常统计回调发生递归调用的问题，影响主线程完成启动流程。
+
+针对上述问题，本项目分别加入了 `AccountCompat` 和 `StatisticRecursionCompat` 兼容处理。修复仅针对当前已定位的调用路径和故障现象；应用版本、系统版本或 ROM 变化后，仍可能出现其他兼容性问题。
+
+## 主要兼容处理
+
+### 1. OPPO Account Center：缺失的 OplusBuild
+
+部分 OPPO Account Center 代码会调用 ColorOS 私有类：
+
+```text
+com.oplus.os.OplusBuild
+```
+
+该类并非标准 AOSP Android Framework 的一部分。在缺少该类的 ROM 上，相关调用可能导致 `NoClassDefFoundError`，使账号中心无法正常启动。
+
+本项目的 `AccountCompat` 对已确认的调用位置进行兼容处理：当目标 ColorOS 类或方法不可用时，为相关导航栏/引导判断提供安全的默认返回值，避免账号中心因该私有接口缺失而直接崩溃。
+
+该处理不是向系统全局伪造完整的 ColorOS Framework，也不意味着所有依赖 ColorOS 私有 API 的功能均已实现。
+
+### 2. OPPO Wallet：隐藏 API 异常统计递归
+
+调试中发现，钱包在调用缺失的厂商接口时，异常回调可能再次进入钱包统计流程，形成重复递归调用，最终导致主线程无法正常完成首帧绘制。
+
+`StatisticRecursionCompat` 针对已确认的异常统计回调增加保护，避免同一隐藏 API 异常在统计管线中反复触发递归。
+
+该兼容措施用于阻止已知递归故障，并不等同于补齐缺失的厂商 API。日志中仍可能出现某些厂商接口不可用的提示；其他未识别的异常不会被一概忽略。
+
+### 3. NFC / eSE 交通卡兼容
+
+NFC 路由适配部分继承自上游 NFC Wallet Compat。其目标是在经过设备、应用身份和系统接口检查后，让兼容的钱包交通卡请求能够使用设备内置 eSE。
+
+相关实现包含设备与接口检查、AID 路由处理、eSE 终端选择及冲突保护。此类操作与 ROM 的 NFC Service、Secure Element HAL、厂商 NFC 扩展和 SELinux 策略有关，因此不能简单视为纯 APK 层功能。
+
+**银行卡功能依赖项：** 使用钱包的银行卡相关功能前，需要下载并安装银联可信服务安全组件（**UnionPay Trusted Service Manager，TSM assembly**）。该组件用于银行卡相关的可信服务管理；是否能够开通或使用银行卡 NFC 支付，还取决于银行卡、设备型号、eSE、系统厂商服务及发卡行支持情况。安装 TSM 组件本身不代表银行卡 NFC 支付已经可用或已通过本项目验证。
+
+**交通卡刷卡成功不代表银行卡 NFC 支付或所有 eSE 用例都已验证。**
 
 ## 安装与使用
 
-1. 安装上述账号中心和钱包原版 APK，自行完成账号登录。不要向他人提供密码或验证码。
-2. 安装本项目 APK，打开 LSPosed，启用 **NFC Wallet Compat**。
-3. 核对固定作用域，只有以下三项：
+### 前置条件
 
-   | 应用 | 包名 |
-   | --- | --- |
-   | 钱包 | `com.finshell.wallet` |
-   | NFC Service | `com.android.nfc` |
-   | SecureElementApplication | `com.android.se` |
+- 已解锁并正确配置设备所需的 Root 环境。
+- 已安装与当前系统兼容、支持现代 libxposed API 102 的 LSPosed 环境。
+- 设备具有可用的 NFC 硬件及内置 eSE；本项目当前测试设备为 eSE1。
+- 使用与当前适配版本相符的 OPPO Wallet 和 OPPO Account Center。
+- 请先确认设备和 ROM 具备必要的 NFC / Secure Element 服务。
 
-4. 停用旧 **Wallet Alpha Compat** 以及其他同时修改钱包交通卡路由的兼容模块。
-5. **整机重启。** 本模块没有热重载功能，更新、停用或切换模块后也需要重启。
-6. 打开系统 NFC，将默认钱包／默认 NFC 付款应用设为 **钱包**。
-7. 进入钱包的“乘车”页面，按发行方流程开通或选择交通卡；充值和费用以钱包及发行方说明为准。
-8. 使用手机 NFC 感应区域靠近闸机或读卡器，首次使用请现场验证。
+本项目不提供 Bootloader 解锁、刷机、Root 安装或设备救援教程。请在理解风险后自行操作，并提前备份重要数据。
 
-模块没有独立的设置界面，安装后请在 LSPosed 管理启用状态。它不会替你登录、开卡、充值或完成付款。
+### 安装步骤
 
-## 官方保修与电池换新
+1. 安装匹配版本的 OPPO Account Center 与 OPPO Wallet。首次使用时按官方流程登录账号。
+2. 安装本项目构建的兼容模块 APK。
+3. 在 LSPosed 管理器中启用本模块。
+4. 检查模块作用域，仅启用项目明确要求的目标进程。若当前版本沿用上游固定作用域，应以源码中的 `META-INF/xposed/scope.list` 为准，不要自行添加不相关系统进程。
+5. 停用其他可能同时修改钱包 NFC 路由的兼容模块，避免重复 Hook 或路由冲突。
+6. 重启设备，使模块作用域及 Hook 生效。
+7. 打开系统 NFC，并按系统及钱包要求设置默认 NFC 付款应用。
+8. 打开 OPPO Wallet，按交通卡发行方提供的流程开卡、充值和使用。
 
-0.6.1 增加原版钱包 5.51.5 的设备识别兼容，0.6.2 修复旧设备信息缓存导致的间歇识别失败。在已适配的一加 Ace 3 上，进入“官方保修 → 电池换新”，可以使用本机真实 IMEI 查询并显示机型。模块读取硬件 IMEI，不需要手填标识，也不在安装包中保存个人 IMEI。
+模块不会替用户登录账号、开卡、充值或完成付款。账号密码、短信验证码、支付密码及卡片信息不要提交到 Issue 或日志中。
 
-这项功能需要钱包拥有设备标识读取权限。使用前可在电脑 ADB 中执行：
+## 当前已知问题
 
-```powershell
-adb shell "su -c 'cmd appops set com.finshell.wallet READ_DEVICE_IDENTIFIERS allow'"
-```
+### 双击电源键无法进入刷卡界面
 
-该系统授权适用于钱包应用整体。模块的回传范围限定于 `rinsurance.finzfin.com` 的官方保修和电池产品两个页面，并检查钱包证书、UID、版本以及设备型号。模块保持设备信息回传的桥接统计和原生共享缓存中的原始脱敏值，不记录 IMEI。官方保修页自动识别失败时，用本机真实 IMEI 重试官网自身的查询；手动查询其他设备时保留用户输入。
+目前在 AOSP/PixelOS 环境下，双击电源键无法唤起 OPPO Wallet 的刷卡界面。初步判断是 OPPO Wallet 依赖 ColorOS/OPPO 定制的系统快捷启动或电源键手势接口，而当前 AOSP 系统对应接口行为与 ColorOS 不一致。
 
-0.6.2 会在确认当前官方页面完成加载后启用自动重查，不再依赖首次设备信息回调。若网页桥接缓存中的设备信息不属于本机，会按需刷新 `getDeviceInfo`、`getBaseDeviceInfo`、`getHeader` 三项内存及网页存储缓存。账号令牌等其他缓存项不在刷新范围内。这样也能处理钱包冷启动后仍残留全零设备信息的情况。每次查询都会保留自己的目标设备和查询顺序，旧请求迟到的结果及错误提示不会覆盖当前查询；官网明确返回机型不匹配时仍显示原提示，用户手动查询其他设备的目标不会被替换。设备匹配成功后立即关闭识别输入框，保障信息继续按官网流程加载。
+该问题尚未修复，当前兼容层也未实现这部分系统快捷启动接口的完整适配。因此，不能将双击电源键刷卡作为已支持功能。钱包内交通卡及 NFC 刷卡功能已验证成功，与通过电源键手势唤起刷卡界面是两个独立功能。
 
-授权后重新打开钱包。更新模块仍按安装步骤整机重启。若不需要该识别功能，可以恢复默认权限：
+### 部分 AOSP ROM 上银行卡指纹支付异常
 
-```powershell
-adb shell "su -c 'cmd appops set com.finshell.wallet READ_DEVICE_IDENTIFIERS default'"
-```
+在部分 AOSP ROM 的测试环境中，银行卡支付可能无法正常完成指纹验证。具体表现为：支付过程中反复要求验证指纹，重复多次仍无法通过，最终只能改用支付密码完成验证。
 
-保修日期、购买资格、产品价格及维修权益由官方服务判定；模块不改变这些结果，也不代为购买。网页结构或钱包接口更新后，可能需要重新适配。
+目前尚未确认这是 OPPO Wallet 与 AOSP 生物识别接口的兼容问题、ROM 对指纹认证流程的实现差异，还是钱包及银联可信服务安全组件之间的交互问题。因此，这一现象目前作为已知兼容性问题记录，尚无通用修复方案，也不能据此判断所有 AOSP ROM 都会出现该问题。
 
-## 默认应用与支付宝碰一下
+如果遇到此问题，可暂时使用钱包提供的密码验证方式完成支付；请勿通过降低账户安全设置来规避验证。
 
-### 默认支付宝，还能刷钱包交通卡吗？
+## 已知限制与注意事项
 
-**当前版本应保持默认钱包。已在适配设备上确认：默认支付宝时无法过闸，切回钱包后恢复。**
+- 当前验证集中在 OnePlus Ace 3 PJE110、PixelOS 和指定版本的 OPPO 应用。
+- ColorOS 私有 API 并未被完整实现；某些页面、服务或后台功能仍可能无法使用。
+- 钱包或账号中心升级后，类名、方法签名、混淆结果和调用流程可能变化，需要重新分析和适配。
+- 交通卡功能依赖系统 NFC 路由、eSE、厂商服务和发行方后台。某一张交通卡成功，不代表所有城市或所有卡种均受支持。
+- 银行卡相关功能需要安装银联可信服务安全组件（**UnionPay Trusted Service Manager，TSM assembly**）；请通过release或可信的官方渠道获取组件，不要使用来源不明的安装包。
+- 银行卡 NFC / eSE 支付目前标记为**未验证**。即使已安装银联 TSM 组件且线上支付正常，也不能证明 NFC 支付链路正常。
+- 默认 NFC 付款应用、锁屏/熄屏策略以及不同 NFC 终端可能影响实际刷卡体验。
+- 不要同时启用多个会修改相同钱包或 NFC 路由的模块。
+- 请勿为了测试而分享真实账号凭据、银行卡完整卡号、验证码、IMEI、eSE 标识或交易凭据。
 
-在适配设备上切换默认应用进行路由对照时：
+## 更新、停用与故障排查
 
-| 默认应用 | 交通卡四条专用 AID 路由 |
-| --- | --- |
-| 钱包 | 存在，指向 eSE1（`0xC0`，电源状态 `0x3B`） |
-| 支付宝 | 从硬件路由表中消失 |
-| 恢复钱包 | 四条路由恢复 |
+- 更新模块后，按照版本说明重新检查 LSPosed 作用域，并在需要时重启设备。
+- 出现启动崩溃时，先确认 Wallet 和 Account Center 的版本、模块版本及 LSPosed 是否匹配。
+- 如果问题发生在更新模块后，可在 LSPosed 中停用本模块并重启，以判断问题是否由 Hook 引起。
+- 不建议在未备份的情况下清除钱包或账号中心的数据；清除数据可能影响本地状态，需要重新登录或按官方流程恢复。
+- 不要同时安装或启用不同来源的兼容模块版本进行排查。
 
-2026-10-20 的实体闸门测试与路由检查一致：默认支付宝时，交通卡请求出现“无路由”，现场尝试未能过闸；切回钱包后，请求重新到达 eSE1 并成功过闸。本模块尚未将交通卡路由与默认付款应用完全分离。
+提交问题时，请提供：
 
-### 默认钱包，会影响支付宝碰一下吗？
+- 设备型号、ROM 名称及构建版本；
+- Android 版本与安全补丁信息；
+- OPPO Wallet、OPPO Account Center 和模块版本；
+- LSPosed 版本及 API 环境；
+- 故障发生的步骤、时间和复现频率；
+- 与故障相关的精简日志。
 
-在已观察的设备上，默认钱包时，支付宝蓝色“碰一下”设备可以在**亮屏解锁后**完成付款。不要把这理解为所有终端和所有屏幕状态都已验证。
-
-熄屏时曾出现完全无响应、解锁后付款成功的反馈。目前不能确定是默认应用、终端所用 NFC 通道、系统屏幕策略还是其他因素造成的；**不承诺支付宝熄屏兼容**。支付宝的[官方使用说明](https://render.alipay.com/p/c/180020570000133336/index.html)描述的常规条件也是亮屏解锁、开启 NFC。
-
-交通卡与支付宝碰一下使用的 NFC 通道可能不同，交通卡可熄屏使用并不代表支付宝也可熄屏使用。
-
-## 已验证与未验证
-
-截至 2026-10-30：
-
-- **0.6.2 稳定性修复：** 针对旧设备信息缓存、已完成加载但回调来源尚未更新的页面及迟到弹窗增加恢复处理；自动检查覆盖缓存失效、保留其他缓存、手动查询和服务器拒绝。连续冷启动与模拟旧缓存的实机结果随 Release 验证记录提供。
-- **0.6.1 新增复核：** GitHub Actions 完成策略、拦截链和网页回退测试及 APK 构建；在适配设备上，官方保修和电池换新页面无需手动输入，显示机型与硬件 IMEI 一致。NFC／eSE 路由实现沿用 0.6.0；本次更新后的实体过闸仍需现场验证。
-
-- **0.6.0 已检查：** 三个作用域实际通过 API 102 加载；钱包主界面和现有深圳通互联互通卡页面正常；显示“靠近读卡器”；四条交通卡专用路由正常；三次冷启动通过，检查期间未发现钱包、NFC 或安全芯片相关崩溃。
-- **0.6.0 实体刷卡记录：** 默认钱包时，已完成四次深圳地铁成功过闸，均有使用者现场确认及对应的交通卡请求到达 eSE1 的日志；保留记录中未发现模块加载失败、相关崩溃或标准 NFC 控制器错误。
-- **默认支付宝测试：** 现场尝试未能过闸，日志记录交通卡请求无路由；切回默认钱包后恢复成功过闸。
-- **尚未验证：** 香港交通卡／八达通、所有锁屏／熄屏组合，以及其他手机和 ROM。
-
-以上结果仅覆盖当前适配环境。其他设备或系统中的“靠近读卡器”提示和正确路由表，仍不能代替该环境的实体闸门验证。
-
-## 更新、迁移与回退
-
-- 从旧包 `io.github.knox.walletalphacompat.test` 迁移时，新包属于独立应用：安装新模块、停用旧模块、核对三个作用域，再重启。无需清除钱包或账号数据。
-- 后续更新使用相同包名及相同签名、递增 versionCode 覆盖安装，再重启。
-- 如果新版出现问题，在 LSPosed 停用新版，恢复原来可用版本的作用域，再重启。不要同时启用两版。
-- 自行编译的 APK 使用自己的签名，不能直接覆盖其他签名的安装包。切换签名前先处理模块安装状态；无需卸载钱包或清除交通卡。
-
-## 工作方式与边界
-
-模块通过 `XposedModule.onPackageReady` 安装现代拦截链，使用 API 102 Hook ID，通过 `META-INF/xposed` 登记入口与固定作用域。不调用旧版 `de.robv.android.xposed` API。
-
-主要兼容逻辑：
-
-- 只忽略钱包缺失特定 Osense 后台提示方法导致的已知 `NoSuchMethodError`，保留其他异常。
-- 在原钱包证书、UID、版本、默认付款应用和 eSE 能力检查通过时，兼容缺失的厂商 NFC 选择设置。
-- 校验 NFC 接口、设备型号及路由归属后，将已知交通卡 AID 绑定到 eSE1；保留其他 AID，拒绝 SIM 路由冲突，绑定失败时尝试回滚。
-- 在安全芯片服务原本因已知 APDU 权限问题拒绝访问时，仅对**证书和调用 UID 均匹配的原版钱包、eSE1 终端**提供兼容处理。它会改变该已校验调用的访问判定，请在理解这一点后使用。
-
-未知接口不会猜测适配，可能需要后续针对性维护。交通卡和账户数据不随项目分发；厂商 APK 仅作为原版安装包单独存于 Release。
+分享日志前，请删除账号、卡号、令牌、验证码、IMEI、交易信息及其他个人数据。
 
 ## 源码构建
 
-当前提供 **Windows / PowerShell** 构建脚本，所需环境：
+本项目基于上游 NFC Wallet Compat 的构建系统。若仓库保留上游构建脚本，请优先使用仓库内的 `test.ps1` 和 `build.ps1`，不要直接套用其他分支的构建参数。
 
-- JDK 17。
-- Android SDK Platform 36（`platforms/android-36/android.jar`）。
-- Android SDK Build Tools 36.0.0。
-- Python 3，用于 APK 结构检查。
-- Node.js，用于官网查询回退的隔离测试。
+### 构建环境
 
-`lib/libxposed-api-102.0.0.jar` 是固定版本的编译依赖，构建时校验 `lib/api.sha256`；框架 API 类不会打入 APK。
+上游 0.6.2 构建流程使用的环境包括：
 
-示例路径可按本机环境修改：
+- JDK 17；
+- Android SDK Platform 36；
+- Android SDK Build Tools 36.0.0；
+- Python 3（APK 结构检查）；
+- Node.js（网页回退相关隔离测试）。
+
+如果当前分支升级了 Android SDK、Gradle 或依赖版本，请以仓库的构建配置和 CI 工作流为准。
+
+### Windows / PowerShell 示例
 
 ```powershell
 $sdk = 'C:\Android\Sdk'
 $java = 'C:\Java\jdk-17\bin'
 
-# 运行策略、接口、回滚和拦截链测试。
+# 运行项目测试
 .\test.ps1 -AndroidSdk $sdk -JavaBin $java
 
-# 使用自己的密钥。密钥与密码文件请保存在仓库外。
+# 使用自己的签名密钥构建
 .\build.ps1 `
   -AndroidSdk $sdk `
   -JavaBin $java `
-  -SigningKey 'C:\Signing\nfc-wallet-compat.p12' `
+  -SigningKey 'C:\Signing\oppo-wallet-compat.p12' `
   -PasswordFile 'C:\Signing\store-password.txt' `
-  -KeyAlias 'nfc-wallet-compat' `
-  -OutputApk '.\nfc-wallet-compat-0.6.2.apk'
+  -KeyAlias 'oppo-wallet-compat' `
+  -OutputApk '.\oppo-wallet-aosp-compat.apk'
 
-python .\verify-apk.py .\nfc-wallet-compat-0.6.2.apk
+# 检查生成的 APK
+python .\verify-apk.py .\oppo-wallet-aosp-compat.apk
 ```
 
-GitHub Actions 会在推送后运行检查并生成未签名 APK，产物包含源提交号及 SHA-256。下载构建产物后需要签名才能安装。构建任务不接触设备或个人 IMEI，发布签名私钥不上传 GitHub。
+如需生成未签名 APK（仅当当前分支脚本支持该参数时）：
 
-也可以使用 `build.ps1 -Unsigned -AndroidSdk $sdk -JavaBin $java -OutputApk '.\nfc-wallet-compat-unsigned.apk'` 构建未签名包。
+```powershell
+.\build.ps1 -Unsigned `
+  -AndroidSdk $sdk `
+  -JavaBin $java `
+  -OutputApk '.\oppo-wallet-aosp-compat-unsigned.apk'
+```
 
-`SigningKey` 应为已存在的签名密钥，`PasswordFile` 包含其密码；上述路径不是项目自带文件。发布签名私钥及密码不公开。用其他设备构建时不要期望生成与官方发布 APK 相同的签名字节。
+签名密钥和密码文件必须由维护者自行准备，并保存在仓库之外。不要将发布签名私钥、密码或密钥库提交到 GitHub。自行签名的 APK 不能保证与其他签名版本直接覆盖安装。
 
-源码目录：
+### 目录结构
+
+以下为上游项目常见目录说明，实际目录以当前仓库为准：
 
 ```text
-src/nfc/wallet/compat/       模块及兼容策略
-tests/nfc/wallet/compat/     JVM 测试
-META-INF/xposed/            API 102 入口、配置及作用域
-res/                        Android 描述资源
-lib/                        编译依赖、散列与第三方许可
-build.ps1                   编译、打包、对齐与签名
-test.ps1                    自动检查
-verify-apk.py               APK 元数据与依赖边界检查
+src/nfc/wallet/compat/       模块入口与兼容实现
+tests/nfc/wallet/compat/     自动化测试
+META-INF/xposed/             libxposed 入口、配置与作用域
+res/                         Android 资源
+lib/                         编译依赖、校验信息与第三方许可
+build.ps1                    Windows 构建脚本
+test.ps1                     自动测试脚本
+verify-apk.py                APK 元数据及依赖检查
 ```
 
-## 问题反馈
+## 许可证与第三方声明
 
-提交 Issue 时请提供手机型号、ROM 和 Android 版本、LSPosed 版本、钱包版本、模块版本、默认 NFC 应用，以及亮屏／锁屏／熄屏状态和复现时间。日志只保留相关片段，提交前删除账号、卡号、交易信息、令牌等个人信息。
+本项目仓库的许可证和第三方代码适用范围以根目录 `LICENSE`、`NOTICE`及各源文件版权头为准。
 
-## 许可证与第三方依赖
+- 上游基础项目：[ceigt/nfc-wallet-compat](https://github.com/ceigt/nfc-wallet-compat)。
+- 其他代码与技术参考：[ElementMo/nfc-wallet-compat](https://github.com/ElementMo/nfc-wallet-compat)。
+- 项目包含的 libxposed API 编译依赖及其许可信息应按 `lib/` 中随附的许可证文件和元数据保留。
+- OPPO Wallet、OPPO Account Center、系统组件、交通卡及相关商标归各自权利人所有。它们不因本项目而转为开源，也不受本项目许可证重新授权。
 
-本项目使用 [Apache License 2.0](LICENSE)。libxposed API 102.0.0 同样使用 Apache-2.0，许可和发布元数据位于 `lib/`。
+**AI 辅助说明：** 本项目开发、调试分析及文档编写过程中使用了 ChatGPT（OpenAI）作为辅助工具。代码审查、测试、集成和发布由项目维护者负责。ChatGPT 不属于本项目作者或版权持有人。
 
-- [libxposed API 文档](https://jingmatrix.github.io/libxposed-api/io/github/libxposed/api/package-summary.html)
-- [API 编译依赖来源](https://repo.maven.apache.org/maven2/io/github/libxposed/api/102.0.0/)
+## 免责声明
 
-钱包与账号应用、交通卡及相关商标属于各自权利人。Release 中保存的钱包与账号中心 APK 是原厂闭源安装包，不适用本项目的 Apache-2.0 源码许可证；本项目不提供其源码，也未修改或重新签名这些安装包。
+本项目按现状提供，仅用于兼容性研究、开发和测试。使用者应遵守当地法律法规、设备厂商条款、银行及交通卡发行方规则。项目维护者不对设备故障、数据丢失、账号异常、支付失败或第三方服务变更承担保证责任。
+
+请勿将本项目用于绕过支付安全机制、伪造交易或未经授权访问他人账户及设备。
