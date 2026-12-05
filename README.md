@@ -116,7 +116,7 @@ NFC 路由适配部分继承自上游 NFC Wallet Compat。其目标是在经过�
 
 ### 安装步骤
 
-1. 安装匹配版本的 OPPO Account Center 与 OPPO Wallet。首次使用时按官方流程登录账号。
+1. 安装匹配版本的 OPPO Account Center 与 OPPO Wallet。
 2. 安装本项目构建的兼容模块 APK。
 3. 在 LSPosed 管理器中启用本模块。
 4. 检查模块作用域，仅启用项目明确要求的目标进程。若当前版本沿用上游固定作用域，应以源码中的 `META-INF/xposed/scope.list` 为准，不要自行添加不相关系统进程。
