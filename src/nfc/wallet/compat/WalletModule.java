@@ -29,6 +29,10 @@ public final class WalletModule extends XposedModule {
         Installer installer = switch (pkg) {
             case CompatPolicy.WALLET -> () -> {
                 WalletHooks.install(this, loader);
+
+                // OPPO Wallet exception-statistics recursion workaround
+                StatisticRecursionCompat.install(this, loader);
+
                 WarrantyCompat.install(this, loader);
             };
             case "com.android.nfc" -> () -> NfcRouteCompat.install(this, loader);
