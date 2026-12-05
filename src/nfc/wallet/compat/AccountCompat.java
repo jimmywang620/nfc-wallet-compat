@@ -1,55 +1,174 @@
+
 package nfc.wallet.compat;
 
 import android.content.Context;
-import android.view.Window;
+
 import io.github.libxposed.api.XposedInterface;
+
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Account-center compatibility for AOSP-based ROMs.
- *
- * com.oplus.account resolves com.oplus.os.OplusBuild while laying out the login
- * screen. That class only exists in the ColorOS framework, so on AOSP the lookup
- * throws NoClassDefFoundError and the login activity dies before it can render.
- *
- * The original call is always attempted first: on stock ColorOS nothing changes,
- * and only the failing call is neutralised with a safe default.
- */
 final class AccountCompat {
-    private static final String OWNER = "com.platform.usercenter.utils.AcBootGuideUtils";
-    private static final AtomicBoolean loggedFallback = new AtomicBoolean();
+
+    private static final String OWNER =
+            "com.platform.usercenter.utils.AcBootGuideUtils";
+
+    private static final String MISSING_CLASS =
+            "com.oplus.os.OplusBuild";
+
+    private static final String MISSING_METHOD =
+            "getOplusOSVERSION";
+
+    private static final AtomicBoolean loggedFallback =
+            new AtomicBoolean(false);
+
+    private AccountCompat() {
+        // No instances.
+    }
 
     static void install(XposedInterface api, ClassLoader loader) {
-        int hooked = hook(api, loader, "needHideNavigationBar", Context.class);
-        hooked += hook(api, loader, "hideNavigationBar", Window.class);
+
+        int hooked = 0;
+
+        // 导航栏判断
+        hooked += hook(
+                api,
+                loader,
+                "needHideNavigationBar"
+        );
+
+        // 返回按钮判断
+        hooked += hook(
+                api,
+                loader,
+                "needHideReturnButton"
+        );
+
         if (hooked == 0) {
-            WalletHooks.log(api, "Account compat: hook points not found; layout may have changed");
+            WalletHooks.log(
+                    api,
+                    "Account compat: no hook points installed"
+            );
         } else {
-            WalletHooks.log(api, "Account compat hooks installed: " + hooked);
+            WalletHooks.log(
+                    api,
+                    "Account compat hooks installed: " + hooked
+            );
         }
     }
 
-    private static int hook(XposedInterface api, ClassLoader loader, String name, Class<?> argument) {
+    private static int hook(
+            XposedInterface api,
+            ClassLoader loader,
+            String name
+    ) {
+
         final Method target;
+
+        // 查找目标方法
         try {
-            target = Class.forName(OWNER, false, loader).getDeclaredMethod(name, argument);
+            Class<?> owner = Class.forName(
+                    OWNER,
+                    false,
+                    loader
+            );
+
+            target = owner.getDeclaredMethod(
+                    name,
+                    Context.class
+            );
+
         } catch (Throwable error) {
-            WalletHooks.log(api, "Account compat: " + name + " unavailable: " + error);
+
+            WalletHooks.log(
+                    api,
+                    "Account compat: cannot find "
+                            + name + ": " + error
+            );
+
             return 0;
         }
-        final boolean isVoid = target.getReturnType() == void.class;
-        api.hook(target).setId("account." + name).intercept(chain -> {
-            try {
-                return chain.proceed();
-            } catch (NoClassDefFoundError missingOplusBuild) {
-                if (loggedFallback.compareAndSet(false, true)) {
-                    WalletHooks.log(api, "Account compat: com.oplus.os.OplusBuild absent, "
-                            + "neutralised " + name);
-                }
-                return isVoid ? null : Boolean.FALSE;
-            }
-        });
+
+        // 确认方法签名
+        if (!Modifier.isStatic(target.getModifiers())) {
+
+            WalletHooks.log(
+                    api,
+                    "Account compat: " + name
+                            + " is not static"
+            );
+
+            return 0;
+        }
+
+        Class<?> returnType = target.getReturnType();
+
+        if (returnType != boolean.class
+                && returnType != Boolean.class) {
+
+            WalletHooks.log(
+                    api,
+                    "Account compat: unexpected return type: "
+                            + name + " -> "
+                            + returnType.getName()
+            );
+
+            return 0;
+        }
+
+        // 安装 Hook
+        api.hook(target)
+                .setId("account." + name)
+                .intercept(chain -> {
+
+                    try {
+
+                        return chain.proceed();
+
+                    } catch (NoClassDefFoundError
+                             | NoSuchMethodError error) {
+
+                        String message = error.getMessage();
+
+                        boolean expected =
+                                message != null
+                                && message.contains(MISSING_CLASS)
+                                && (
+                                    error instanceof NoClassDefFoundError
+                                    || message.contains(MISSING_METHOD)
+                                );
+
+                        // 不是目标错误，继续抛出
+                        if (!expected) {
+                            throw error;
+                        }
+
+                        // 记录一次兼容日志
+                        if (loggedFallback.compareAndSet(
+                                false,
+                                true
+                        )) {
+
+                            WalletHooks.log(
+                                    api,
+                                    "Account compat: missing "
+                                            + "OplusBuild API; "
+                                            + "neutralised "
+                                            + name
+                            );
+                        }
+
+                        // 导航栏和返回按钮判断均返回 false
+                        return Boolean.FALSE;
+                    }
+                });
+
+        WalletHooks.log(
+                api,
+                "Account compat: hooked " + name
+        );
+
         return 1;
     }
 }
