@@ -1,9 +1,33 @@
-NFC Wallet Compat
+OnePlus OPPO Wallet AOSP Compatibility
+
+Copyright 2026 jimmywang620
+
+This project is primarily based on NFC Wallet Compat:
+
 Copyright 2026 ceigt
 
-This project includes a compile-only copy of libxposed API 102.0.0,
-published by libxposed under the Apache License, Version 2.0.
-See lib/LICENSE-libxposed.txt and lib/api-102.0.0.pom.
+Original project:
+https://github.com/ceigt/nfc-wallet-compat
 
-The API classes are provided by the runtime framework and are not
-bundled into the generated module APK.
+This project also incorporates code and technical contributions
+from:
+
+ElementMo/nfc-wallet-compat
+https://github.com/ElementMo/nfc-wallet-compat
+
+Additional modifications and compatibility implementations
+have been developed by immywang620, with
+assistance from ChatGPT, for running OPPO Wallet on
+AOSP-based Android ROMs.
+
+AI Assistance:
+ChatGPT (OpenAI) was used to assist with code development,
+debugging, compatibility analysis, and documentation.
+
+This project includes a compile-only copy of libxposed API
+102.0.0, published by libxposed under the Apache License,
+Version 2.0. See lib/LICENSE-libxposed.txt and
+lib/api-102.0.0.pom.
+
+The API classes are provided by the runtime framework and
+are not bundled into the generated module APK.
