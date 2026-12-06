@@ -2,7 +2,7 @@
 
 **在 AOSP 类原生 Android ROM 上运行 OPPO 钱包，并为 NFC 交通卡提供兼容支持。**
 
-本项目以 [ceigt/nfc-wallet-compat](https://github.com/ceigt/nfc-wallet-compat) 为基础，参考并整合 [ElementMo/nfc-wallet-compat](https://github.com/ElementMo/nfc-wallet-compat) 的相关代码与技术实现，并由 **Jimmy Wang (`jimmywang620`)** 持续进行适配、修复和维护。
+本项目以 [ceigt/nfc-wallet-compat](https://github.com/ceigt/nfc-wallet-compat) 为基础，参考并整合 [ElementMo/nfc-wallet-compat](https://github.com/ElementMo/nfc-wallet-compat) 的相关代码与技术实现。
 
 项目目标是在缺少 ColorOS 私有框架组件的 AOSP 类原生系统上，尽可能补齐 OPPO 钱包及账号中心运行所需的兼容行为。当前已在 **一加 Ace 3（PJE110）/ PixelOS** 环境完成 OPPO 账号中心启动、OPPO 钱包启动、交通卡开卡及 NFC 刷卡验证。
 
@@ -134,6 +134,8 @@ NFC 路由适配部分继承自上游 NFC Wallet Compat。其目标是在经过�
 目前在 AOSP/PixelOS 环境下，双击电源键无法唤起 OPPO Wallet 的刷卡界面。初步判断是 OPPO Wallet 依赖 ColorOS/OPPO 定制的系统快捷启动或电源键手势接口，而当前 AOSP 系统对应接口行为与 ColorOS 不一致。
 
 该问题尚未修复，当前兼容层也未实现这部分系统快捷启动接口的完整适配。因此，不能将双击电源键刷卡作为已支持功能。钱包内交通卡及 NFC 刷卡功能已验证成功，与通过电源键手势唤起刷卡界面是两个独立功能。
+
+但是，你可以通过按键映射，将双击电源键映射至activity（com.nearme.wallet.nfc.ui.NfcConsumeActivity）以解决。
 
 ### 部分 AOSP ROM 上银行卡指纹支付异常
 
